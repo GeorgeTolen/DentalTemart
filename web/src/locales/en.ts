@@ -679,4 +679,5 @@ export const en: Record<string, string> = {
   "комментарий к зубной карте слишком длинный": "dental chart comment is too long",
   "снимок зубной карты не найден": "dental chart snapshot not found",
   "снимок сделала другая клиника - удалить его нельзя": "the snapshot was made by another clinic - it can't be deleted",
+  "Закрыть зубную карту? Несохранённые изменения пропадут.": "Close the dental chart? Unsaved changes will be lost.",
 };

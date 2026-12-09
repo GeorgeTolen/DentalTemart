@@ -63,20 +63,23 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={fieldClass} {...props} />;
 }
 
+const MODAL_WIDTH = { md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-[820px]" } as const;
+
 export function Modal({
   title,
   onClose,
   children,
   footer,
-  wide = false,
+  size = "md",
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  // Широкое окно - для содержимого, которому тесно в стандартной колонке
-  // (например, редактор зуба: схема и список состояний рядом).
-  wide?: boolean;
+  // Ширина окна: md - обычные формы; lg - содержимому тесно в одной колонке
+  // (редактор зуба: схема и состояния рядом); xl - крупное содержимое
+  // (зубная карта), но всё ещё окно, а не весь экран.
+  size?: "md" | "lg" | "xl";
 }) {
   const { t } = useT();
   return (
@@ -85,7 +88,7 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-2xl bg-white shadow-xl`}
+        className={`w-full ${MODAL_WIDTH[size]} rounded-2xl bg-white shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
@@ -98,7 +101,7 @@ export function Modal({
             ×
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
+        <div className={`${size === "xl" ? "max-h-[80vh]" : "max-h-[70vh]"} overflow-y-auto px-6 py-5`}>{children}</div>
         {footer && (
           <div className="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
             {footer}

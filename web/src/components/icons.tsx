@@ -62,3 +62,17 @@ export function PaperclipIcon({ className = "h-4 w-4" }: { className?: string })
     </svg>
   );
 }
+
+/** Зуб - кнопка зубной карты пациента. */
+export function ToothIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
+      <path
+        d="M7.5 3.5c-2.6 0-4 2-4 4.6 0 2.2.9 3.6 1.5 5.3.6 1.8.8 4.2 1.4 5.8.4 1 1.6 1.2 2.1.1.6-1.4.9-4.6 3.5-4.6s2.9 3.2 3.5 4.6c.5 1.1 1.7.9 2.1-.1.6-1.6.8-4 1.4-5.8.6-1.7 1.5-3.1 1.5-5.3 0-2.6-1.4-4.6-4-4.6-1.8 0-2.7 1-4.5 1s-2.7-1-4.5-1Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

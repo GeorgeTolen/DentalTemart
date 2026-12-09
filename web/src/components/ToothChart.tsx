@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useDeleteToothChart, useSaveToothChart, useToothCharts } from "../api/hooks";
 import { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -675,7 +675,7 @@ function DentalArch({
     <svg
       viewBox={`0 0 ${width} ${ARCH_H}`}
       className="mx-auto block w-full"
-      style={{ maxWidth: width * 2.1, minWidth: width * 1.45 }}
+      style={{ maxWidth: width * 1.45, minWidth: width * 1.3 }}
     >
       <line x1={midX} x2={midX} y1={Y.upperTooth} y2={Y.lowerTooth + TOOTH_H} className="tc-divider" stroke="#cbd5e1" strokeWidth="0.6" strokeDasharray="2 2" />
       <line x1="0" x2={width} y1={Y.divider} y2={Y.divider} className="tc-divider" stroke="#cbd5e1" strokeWidth="0.6" strokeDasharray="2 2" />
@@ -708,11 +708,39 @@ function toothTitle(t: (s: string) => string, n: number) {
   return `${t(names[n % 10])}, ${t(toothSide(n))}${baby}`;
 }
 
+// --- Окно зубной карты -------------------------------------------------------
+
+// Карта открывается по кнопке из карточки пациента - в окне, а не на всю
+// страницу. Несохранённые правки при закрытии переспрашиваются.
+export function ToothChartModal({ patient, onClose }: { patient: Patient; onClose: () => void }) {
+  const { t } = useT();
+  const [dirty, setDirty] = useState(false);
+  const onDirtyChange = useCallback((d: boolean) => setDirty(d), []);
+
+  function close() {
+    if (dirty && !confirm(t("Закрыть зубную карту? Несохранённые изменения пропадут."))) return;
+    onClose();
+  }
+
+  return (
+    <Modal size="xl" title={`${t("Зубная карта")} · ${patient.full_name}`} onClose={close}>
+      <ToothChartSection patient={patient} onDirtyChange={onDirtyChange} />
+    </Modal>
+  );
+}
+
 // --- Раздел карточки пациента ------------------------------------------------
 
 const HISTORY_PREVIEW = 5;
 
-export function ToothChartSection({ patient }: { patient: Patient }) {
+function ToothChartSection({
+  patient,
+  onDirtyChange,
+}: {
+  patient: Patient;
+  // Есть ли несохранённые правки - чтобы окно переспросило перед закрытием.
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { t } = useT();
   const { readOnly } = useAuth();
   const describe = useDescribe();
@@ -740,6 +768,8 @@ export function ToothChartSection({ patient }: { patient: Patient }) {
   const highlight = viewing
     ? changedTeeth(viewingIndex > 0 ? snapshots[viewingIndex - 1].teeth : NO_TEETH, viewing.teeth)
     : dirtyTeeth;
+
+  useEffect(() => onDirtyChange(draft !== null), [draft, onDirtyChange]);
 
   // Несохранённую карту легко потерять, закрыв вкладку, - браузер переспросит.
   useEffect(() => {
@@ -818,8 +848,7 @@ export function ToothChartSection({ patient }: { patient: Patient }) {
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t("Зубная карта")}</h2>
+      <div className="mb-3 flex justify-end">
         <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
           {(
             [
@@ -840,7 +869,7 @@ export function ToothChartSection({ patient }: { patient: Patient }) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-slate-100 p-4">
         {viewing && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-700">
             <span>
@@ -911,7 +940,7 @@ export function ToothChartSection({ patient }: { patient: Patient }) {
 
       {/* История снимков */}
       {history.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-white p-4 shadow-sm">
+        <div className="mt-3 rounded-2xl border border-slate-100 p-4">
           <div className="mb-2 text-sm font-semibold text-slate-500">{t("История снимков")}</div>
           <div className="divide-y divide-slate-100">
             {visibleHistory.map(({ snap, changed }) => {
@@ -1035,7 +1064,7 @@ function ToothEditor({
 
   return (
     <Modal
-      wide
+      size="lg"
       title={`${t("Зуб")} ${tooth} · ${toothTitle(t, tooth)}`}
       onClose={onClose}
       footer={

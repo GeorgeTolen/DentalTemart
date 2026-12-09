@@ -29,7 +29,7 @@ import { parseIIN } from "../lib/iin";
 import ScheduleFollowUpModal from "../components/ScheduleFollowUpModal";
 import AppointmentBillModal from "../components/AppointmentBillModal";
 import { Avatar, AvatarUpload } from "../components/Avatar";
-import { PaperclipIcon } from "../components/icons";
+import { PaperclipIcon, ToothIcon } from "../components/icons";
 import { SortToggle, sortList, type SortOrder } from "../components/SortToggle";
 import { formatMoney } from "../lib/money";
 import type {
@@ -48,7 +48,7 @@ import {
 } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useT, dateLocale, yearsText } from "../lib/i18n";
-import { ToothChartSection } from "../components/ToothChart";
+import { ToothChartModal } from "../components/ToothChart";
 
 export default function PatientDetail() {
   const { t, lang } = useT();
@@ -59,6 +59,7 @@ export default function PatientDetail() {
   const { data: history = [] } = usePatientAppointments(patientId);
   const [editingPatient, setEditingPatient] = useState(false);
   const [newAppt, setNewAppt] = useState(false);
+  const [toothChartOpen, setToothChartOpen] = useState(false);
 
   if (isLoading) return <div className="text-slate-400">{t("Загрузка…")}</div>;
   if (!patient) return <div className="text-slate-400">{t("Пациент не найден")}</div>;
@@ -75,20 +76,27 @@ export default function PatientDetail() {
         <Link to="/patients" className="text-sm text-brand hover:underline">
           ← {t("К списку пациентов")}
         </Link>
-        {!readOnly && (
-          <div className="flex gap-2">
-            {/* Карточка общая для платформы, но правит её только та клиника,
-                которая её завела - остальным сервер ответит 403. */}
-            {patient.is_own && (
-              <Button variant="secondary" onClick={() => setEditingPatient(true)}>
-                {t("Редактировать")}
+        <div className="flex flex-wrap gap-2">
+          {/* Зубную карту смотрят и в режиме только чтения. */}
+          <Button variant="secondary" onClick={() => setToothChartOpen(true)}>
+            <ToothIcon className="mr-1.5 inline h-4 w-4 align-text-bottom" />
+            {t("Зубная карта")}
+          </Button>
+          {!readOnly && (
+            <>
+              {/* Карточка общая для платформы, но правит её только та клиника,
+                  которая её завела - остальным сервер ответит 403. */}
+              {patient.is_own && (
+                <Button variant="secondary" onClick={() => setEditingPatient(true)}>
+                  {t("Редактировать")}
+                </Button>
+              )}
+              <Button onClick={() => setNewAppt(true)}>
+                + {t("Новая запись")}
               </Button>
-            )}
-            <Button onClick={() => setNewAppt(true)}>
-              + {t("Новая запись")}
-            </Button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Карточка пациента */}
@@ -172,12 +180,12 @@ export default function PatientDetail() {
       {/* История приёмов */}
       <TreatmentHistorySection history={history} />
 
-      {/* Зубная карта: состояние каждого зуба и история отметок */}
-      <ToothChartSection patient={patient} />
-
       {/* Медкарта: описание пациента и снимки */}
       {patientId && <PatientRecordsSection patient={patient} />}
 
+      {toothChartOpen && (
+        <ToothChartModal patient={patient} onClose={() => setToothChartOpen(false)} />
+      )}
       {editingPatient && (
         <PatientEditModal patient={patient} onClose={() => setEditingPatient(false)} />
       )}
