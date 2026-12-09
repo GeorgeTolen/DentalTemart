@@ -48,6 +48,7 @@ import {
 } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { useT, dateLocale, yearsText } from "../lib/i18n";
+import { ToothChartSection } from "../components/ToothChart";
 
 export default function PatientDetail() {
   const { t, lang } = useT();
@@ -170,6 +171,9 @@ export default function PatientDetail() {
 
       {/* История приёмов */}
       <TreatmentHistorySection history={history} />
+
+      {/* Зубная карта: состояние каждого зуба и история отметок */}
+      <ToothChartSection patient={patient} />
 
       {/* Медкарта: описание пациента и снимки */}
       {patientId && <PatientRecordsSection patient={patient} />}

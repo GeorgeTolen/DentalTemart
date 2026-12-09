@@ -185,3 +185,30 @@ body {
     font-size: 0.75rem;
   }
 }
+
+/* Зубная карта: линейная графика. В светлой теме - белые зубы с тёмным
+   контуром, в тёмной - светлые линии на фоне карточки. Классы перекрывают
+   атрибуты fill/stroke в SVG (см. ToothChart.tsx). */
+.tc-ink { stroke: #334155; }
+.tc-fill { fill: #ffffff; }
+.tc-metal { fill: #e2e8f0; }
+.tc-divider { stroke: #94a3b8; }
+.dark .tc-ink { stroke: #cbd5e1; }
+.dark .tc-fill { fill: #1e293b; }
+.dark .tc-metal { fill: #64748b; }
+.dark .tc-divider { stroke: #475569; }
+/* Ряд зубов: подсветка зуба под курсором и номера. */
+.tc-hit { fill: transparent; }
+.tc-tooth:hover .tc-hit { fill: #eff6ff; }
+.tc-tooth:focus-visible .tc-hit { fill: #eff6ff; stroke: #2563eb; stroke-width: 0.8; }
+.tc-num { fill: #94a3b8; }
+.tc-num-on { fill: #0f172a; }
+.tc-num-observe { fill: #0e7490; }
+.dark .tc-tooth:hover .tc-hit,
+.dark .tc-tooth:focus-visible .tc-hit { fill: #253349; }
+.dark .tc-num-on { fill: #e2e8f0; }
+/* Кариес чёрный; в тёмной теме - со светлой обводкой, иначе сольётся с зубом. */
+.dark .tc-caries { fill: #000000; stroke: #f1f5f9; }
+/* Зубы, изменённые в черновике или в открытом снимке. */
+.tc-changed { fill: #fef3c7; }
+.dark .tc-changed { fill: #422006; }

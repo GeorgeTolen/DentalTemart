@@ -27,6 +27,7 @@ import type {
   RevenueStats,
   ScheduleEntry,
   Service,
+  ToothChartSnapshot,
 } from "../lib/types";
 
 // --- Doctors ---
@@ -275,6 +276,43 @@ export function useDeletePatientRecord() {
       api.delete(`/patients/${args.patientId}/records/${args.recordId}`),
     onSuccess: (_d, args) =>
       qc.invalidateQueries({ queryKey: ["patient-records", args.patientId] }),
+  });
+}
+
+// --- Зубная карта ---
+
+export function useToothCharts(patientId: number | null) {
+  return useQuery({
+    queryKey: ["tooth-charts", patientId],
+    enabled: patientId != null,
+    queryFn: async () =>
+      (await api.get<ToothChartSnapshot[]>(`/patients/${patientId}/teeth`)).data,
+  });
+}
+
+export interface ToothChartPayload {
+  patientId: number;
+  teeth: ToothChartSnapshot["teeth"];
+  note: string;
+}
+
+export function useSaveToothChart() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ patientId, ...body }: ToothChartPayload) =>
+      (await api.post<{ id: number }>(`/patients/${patientId}/teeth`, body)).data,
+    onSuccess: (_d, args) =>
+      qc.invalidateQueries({ queryKey: ["tooth-charts", args.patientId] }),
+  });
+}
+
+export function useDeleteToothChart() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: { patientId: number; chartId: number }) =>
+      api.delete(`/patients/${args.patientId}/teeth/${args.chartId}`),
+    onSuccess: (_d, args) =>
+      qc.invalidateQueries({ queryKey: ["tooth-charts", args.patientId] }),
   });
 }
 

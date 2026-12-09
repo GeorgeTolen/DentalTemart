@@ -147,6 +147,16 @@ type Service struct {
 	Description pgtype.Text `json:"description"`
 }
 
+type ToothChart struct {
+	ID        int64       `json:"id"`
+	PatientID int64       `json:"patient_id"`
+	ClinicID  int64       `json:"clinic_id"`
+	Teeth     []byte      `json:"teeth"`
+	Note      string      `json:"note"`
+	CreatedBy pgtype.Int8 `json:"created_by"`
+	CreatedAt time.Time   `json:"created_at"`
+}
+
 type User struct {
 	ID           int64       `json:"id"`
 	FullName     string      `json:"full_name"`

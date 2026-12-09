@@ -90,6 +90,40 @@ export interface Doctor {
 
 export type PatientRecordType = "xray" | "allergy" | "scan3d" | "note";
 
+// --- Зубная карта ---
+// Состояния зуба целиком и состояния отдельной поверхности (см. 0013_tooth_chart).
+export type ToothCondition =
+  | "pulpitis"
+  | "periodontitis"
+  | "crown"
+  | "post"
+  | "implant"
+  | "missing"
+  | "extract"
+  | "observe";
+export type SurfaceCondition = "caries" | "filling";
+// M - медиальная, D - дистальная, O - жевательная / режущий край,
+// B - вестибулярная, L - оральная (нёбная / язычная).
+export type ToothSurface = "M" | "D" | "O" | "B" | "L";
+
+// Состояние одного зуба.
+export interface ToothState {
+  conditions: ToothCondition[];
+  surfaces: Partial<Record<ToothSurface, SurfaceCondition>>;
+}
+
+// Снимок всей зубной карты на момент created_at. В teeth только зубы с
+// отметками (ключ - номер по FDI); зуба нет - он здоров.
+export interface ToothChartSnapshot {
+  id: number;
+  teeth: Record<string, ToothState>;
+  note: string;
+  created_at: string;
+  created_by_name: string;
+  clinic_name: string;
+  is_own: boolean;
+}
+
 export interface PatientRecord {
   id: number;
   patient_id: number;

@@ -38,6 +38,7 @@ type Querier interface {
 	CreatePatient(ctx context.Context, arg CreatePatientParams) (Patient, error)
 	CreatePatientRecord(ctx context.Context, arg CreatePatientRecordParams) (PatientRecord, error)
 	CreateService(ctx context.Context, arg CreateServiceParams) (Service, error)
+	CreateToothChart(ctx context.Context, arg CreateToothChartParams) (int64, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteAppointment(ctx context.Context, arg DeleteAppointmentParams) error
 	DeleteAppointmentServices(ctx context.Context, arg DeleteAppointmentServicesParams) error
@@ -51,6 +52,7 @@ type Querier interface {
 	DeletePatientRecord(ctx context.Context, arg DeletePatientRecordParams) error
 	DeleteService(ctx context.Context, arg DeleteServiceParams) error
 	DeleteSuperadmin(ctx context.Context, id int64) error
+	DeleteToothChart(ctx context.Context, arg DeleteToothChartParams) (int64, error)
 	// Whether another doctor of the clinic already uses this calendar colour
 	// (colours are unique per clinic so doctors are distinguishable at a glance).
 	DoctorColorTaken(ctx context.Context, arg DoctorColorTakenParams) (bool, error)
@@ -84,6 +86,7 @@ type Querier interface {
 	GetService(ctx context.Context, arg GetServiceParams) (Service, error)
 	// Platform admin login: superadmins are not attached to any clinic.
 	GetSuperadminByEmail(ctx context.Context, lower string) (User, error)
+	GetToothChart(ctx context.Context, id int64) (ToothChart, error)
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	// Для публичной страницы записи: только то, что можно показать клиенту.
 	ListActiveDoctorsPublic(ctx context.Context, clinicID int64) ([]ListActiveDoctorsPublicRow, error)
@@ -140,6 +143,9 @@ type Querier interface {
 	ListServices(ctx context.Context, clinicID int64) ([]Service, error)
 	// Platform administrators, for the platform panel's "Администраторы" section.
 	ListSuperadmins(ctx context.Context) ([]ListSuperadminsRow, error)
+	// Все снимки зубной карты пациента, от старых к новым: последний — текущая
+	// карта, по разнице соседних клиент показывает, какие зубы менялись.
+	ListToothCharts(ctx context.Context, arg ListToothChartsParams) ([]ListToothChartsRow, error)
 	// Clinic users with the "doctor" role not yet linked to a doctor profile
 	// (or linked to the given doctor, so editing keeps showing its own link).
 	ListUnlinkedDoctorUsers(ctx context.Context, arg ListUnlinkedDoctorUsersParams) ([]ListUnlinkedDoctorUsersRow, error)

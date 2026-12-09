@@ -48,6 +48,9 @@ const (
 	eventBookingReschedule = "booking.reschedule"
 	eventBookingReject     = "booking.reject"
 	eventClinicSettings    = "clinic.settings"
+	// Зубная карта пациента.
+	eventToothUpdate = "tooth.update"
+	eventToothDelete = "tooth.delete"
 )
 
 // onlineActor — имя «автора» в журнале для действий клиента с публичной
