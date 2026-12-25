@@ -15,35 +15,59 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
 // StartHandler обрабатывает «/start <payload>» и возвращает текст ответа.
 type StartHandler func(ctx context.Context, payload string, chatID int64) string
 
+// Пауза между попытками подключиться к Bot API при старте: растёт от
+// startBackoffMin до startBackoffMax.
+const (
+	startBackoffMin = time.Second
+	startBackoffMax = 5 * time.Minute
+)
+
 // Bot — Telegram-бот.
 type Bot struct {
-	token    string
-	client   *http.Client
-	username string
+	token  string
+	client *http.Client
+	// apiBase — адрес Bot API; в тестах подменяется локальным сервером.
+	apiBase string
+	// username пишет горутина Run, читают обработчики HTTP - поэтому атомарно.
+	username atomic.Pointer[string]
+	// backoffMin, backoffMax — паузы между попытками старта (в тестах короче).
+	backoffMin, backoffMax time.Duration
 	// OnStart вызывается на каждое /start с непустым аргументом.
 	OnStart StartHandler
 }
 
-// New builds a Bot; username заполняется в Start через getMe.
+// New builds a Bot; username заполняется в Run через getMe.
 func New(token string) *Bot {
-	return &Bot{token: token, client: &http.Client{Timeout: 45 * time.Second}}
+	return &Bot{
+		token:      token,
+		client:     &http.Client{Timeout: 45 * time.Second},
+		apiBase:    "https://api.telegram.org",
+		backoffMin: startBackoffMin,
+		backoffMax: startBackoffMax,
+	}
 }
 
 // Username — @имя бота без «@» (пусто до успешного getMe).
-func (b *Bot) Username() string { return b.username }
+func (b *Bot) Username() string {
+	if u := b.username.Load(); u != nil {
+		return *u
+	}
+	return ""
+}
 
 // DeepLink — ссылка, по которой клиент открывает бота с payload.
 func (b *Bot) DeepLink(payload string) string {
-	if b == nil || b.username == "" {
+	if b == nil || b.Username() == "" {
 		return ""
 	}
-	return "https://t.me/" + b.username + "?start=" + url.QueryEscape(payload)
+	return "https://t.me/" + b.Username() + "?start=" + url.QueryEscape(payload)
 }
 
 type apiResponse struct {
@@ -58,14 +82,16 @@ func (b *Bot) call(ctx context.Context, method string, params any, out any) erro
 		return err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		"https://api.telegram.org/bot"+b.token+"/"+method, bytes.NewReader(body))
+		b.apiBase+"/bot"+b.token+"/"+method, bytes.NewReader(body))
 	if err != nil {
-		return err
+		return b.redact(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := b.client.Do(req)
 	if err != nil {
-		return err
+		// Ошибка сети содержит URL запроса, а в нём токен бота - в логи он
+		// попадать не должен.
+		return b.redact(err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -104,20 +130,43 @@ type update struct {
 	} `json:"message"`
 }
 
-// Start делает getMe и крутит long polling до отмены ctx. Ошибки сети не
-// останавливают бота — пауза и новая попытка.
-func (b *Bot) Start(ctx context.Context) error {
-	var me struct {
-		Username string `json:"username"`
-	}
-	if err := b.call(ctx, "getMe", map[string]any{}, &me); err != nil {
+// redact убирает токен бота из текста ошибки.
+func (b *Bot) redact(err error) error {
+	if b.token == "" || !strings.Contains(err.Error(), b.token) {
 		return err
 	}
-	b.username = me.Username
-	slog.Info("telegram bot started", "username", me.Username)
+	return errors.New(strings.ReplaceAll(err.Error(), b.token, "<token>"))
+}
 
-	go b.poll(ctx)
-	return nil
+// Run подключается к Bot API (getMe) и крутит long polling до отмены ctx.
+// Запускать в отдельной горутине. Пока сети нет - например, сразу после
+// перезагрузки сервера, когда DNS ещё не отвечает, - бот не сдаётся, а
+// повторяет попытку с растущей паузой. Ошибки сети в polling тоже не
+// останавливают бота.
+func (b *Bot) Run(ctx context.Context) {
+	backoff := b.backoffMin
+	for attempt := 1; ctx.Err() == nil; attempt++ {
+		var me struct {
+			Username string `json:"username"`
+		}
+		err := b.call(ctx, "getMe", map[string]any{}, &me)
+		if err == nil {
+			b.username.Store(&me.Username)
+			slog.Info("telegram bot started", "username", me.Username, "attempt", attempt)
+			b.poll(ctx)
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		slog.Warn("telegram bot: connect failed, will retry", "attempt", attempt, "retry_in", backoff.String(), "err", err)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(backoff):
+		}
+		backoff = min(backoff*2, b.backoffMax)
+	}
 }
 
 func (b *Bot) poll(ctx context.Context) {

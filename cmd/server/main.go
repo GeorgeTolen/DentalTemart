@@ -83,12 +83,11 @@ func run() error {
 	var tgSender notify.TelegramSender
 	if bot != nil {
 		bot.OnStart = h.TelegramStart
-		if err := bot.Start(ctx); err != nil {
-			// Бот не должен блокировать запуск CRM: без него просто нет канала.
-			slog.Error("telegram bot failed to start", "err", err)
-		} else {
-			tgSender = bot
-		}
+		// Бот подключается в фоне и сам повторяет попытки, пока сеть не
+		// появится: запуск CRM он не задерживает и не ломает. Неотправленные
+		// до этого уведомления воркер отправит повторно.
+		go bot.Run(ctx)
+		tgSender = bot
 	}
 	go notify.NewWorker(q, messenger, tgSender).Run(ctx)
 
